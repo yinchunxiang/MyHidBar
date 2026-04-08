@@ -77,8 +77,11 @@ Current validation covers the overlay layout algorithm that drives hidden-region
 4. If you want seamless menu bar blending, grant Screen Recording permission when prompted.
 5. Keep the preferences window open the first time you configure it.
 6. Hold `Command` and drag menu bar icons between the control dots:
-   - between the left dot and arrow: collapsible hidden section
-   - between the two dots: fully hidden section
+   - with complete removal enabled:
+     - between the two dots: fully hidden section
+     - between the right-most dot and the arrow: collapsible hidden section
+   - with complete removal disabled:
+     - between the single dot and the arrow: collapsible hidden section
 7. Close preferences to re-enable hiding.
 8. Optionally record a global shortcut in the preferences window to toggle the hidden section without using the menu bar arrow.
 9. If you are on a notched MacBook and MyHidBar's controls are not visible, temporarily quit a few menu bar apps and drag the control dots to the far right edge of the available space before restoring the other apps.

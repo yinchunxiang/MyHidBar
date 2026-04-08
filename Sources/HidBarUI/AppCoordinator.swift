@@ -205,6 +205,9 @@ public final class AppCoordinator {
                 self?.refreshPresentation()
                 self?.menuBarController.refreshLayout()
             },
+            onClosePreferences: { [weak self] in
+                self?.preferencesWindowController?.closePreferencesWindow()
+            },
             onQuit: {
                 NSApp.terminate(nil)
             }

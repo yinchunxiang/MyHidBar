@@ -8,9 +8,9 @@ public final class MenuBarController: NSObject {
     public var onDiagnosticsChanged: ((MenuBarDiagnostics) -> Void)?
 
     private let snapshotService: any MenuBarBackgroundCapturing
-    private let removedDividerItem = NSStatusBar.system.statusItem(withLength: 18)
-    private let hiddenDividerItem = NSStatusBar.system.statusItem(withLength: 18)
     private let toggleItem = NSStatusBar.system.statusItem(withLength: 24)
+    private let hiddenDividerItem = NSStatusBar.system.statusItem(withLength: 18)
+    private let removedDividerItem = NSStatusBar.system.statusItem(withLength: 18)
 
     private let removedOverlayController: OverlayWindowController
     private let hiddenOverlayController: OverlayWindowController
@@ -104,7 +104,7 @@ public final class MenuBarController: NSObject {
         removedDividerItem.isVisible = presentation.removedSectionEnabled
 
         applyTitle("•", to: removedDividerItem)
-        applyTitle(presentation.removedSectionEnabled ? "•" : "••", to: hiddenDividerItem)
+        applyTitle("•", to: hiddenDividerItem)
         applyTitle(presentation.hiddenSectionCollapsed && !presentation.configurationModeEnabled ? "▸" : "◂", to: toggleItem)
     }
 

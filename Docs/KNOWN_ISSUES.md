@@ -49,6 +49,7 @@
 
 - The current model supports a collapsible hidden section and an optional fully hidden section.
 - Further UX refinement may be needed to fully match or intentionally diverge from Vanilla’s “completely removed” behavior.
+- Users can still confuse the two sections during setup unless the dot/arrow layout is explained clearly.
 
 ## Testing
 

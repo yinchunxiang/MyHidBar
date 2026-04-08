@@ -33,6 +33,10 @@ public final class PreferencesWindowController: NSWindowController, NSWindowDele
         }
     }
 
+    public func closePreferencesWindow() {
+        window?.performClose(nil)
+    }
+
     public func showWindowAndActivate() {
         guard let window else {
             return

@@ -3,6 +3,7 @@ import HidBarCore
 
 private final class OverlayContentView: NSView {
     private let effectView = NSVisualEffectView()
+    private let fallbackTintView = NSView()
     private let imageView = NSImageView()
 
     var onClick: (() -> Void)?
@@ -13,12 +14,15 @@ private final class OverlayContentView: NSView {
 
         effectView.material = .menu
         effectView.state = .active
-        effectView.blendingMode = .withinWindow
+        effectView.blendingMode = .behindWindow
+
+        fallbackTintView.wantsLayer = true
 
         imageView.imageScaling = .scaleAxesIndependently
         imageView.isHidden = true
 
         addSubview(effectView)
+        effectView.addSubview(fallbackTintView)
         addSubview(imageView)
     }
 
@@ -29,6 +33,7 @@ private final class OverlayContentView: NSView {
     override func layout() {
         super.layout()
         effectView.frame = bounds
+        fallbackTintView.frame = effectView.bounds
         imageView.frame = bounds
     }
 
@@ -45,7 +50,16 @@ private final class OverlayContentView: NSView {
             imageView.image = nil
             imageView.isHidden = true
             effectView.isHidden = false
+            fallbackTintView.layer?.backgroundColor = fallbackColor.cgColor
         }
+    }
+
+    private var fallbackColor: NSColor {
+        let bestMatch = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua])
+        if bestMatch == .darkAqua {
+            return NSColor(calibratedWhite: 0.09, alpha: 0.92)
+        }
+        return NSColor(calibratedWhite: 0.98, alpha: 0.92)
     }
 }
 
@@ -71,7 +85,7 @@ final class OverlayWindowController: NSWindowController {
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
-        window.level = .statusBar + 1
+        window.level = .screenSaver
         window.ignoresMouseEvents = false
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         window.isReleasedWhenClosed = false

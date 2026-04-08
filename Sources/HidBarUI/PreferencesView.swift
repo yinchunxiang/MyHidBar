@@ -9,6 +9,7 @@ public struct PreferencesView: View {
     private let launchAtLoginSupported: Bool
     private let onRequestScreenCapturePermission: () -> Void
     private let onRefreshOverlay: () -> Void
+    private let onClosePreferences: () -> Void
     private let onQuit: () -> Void
 
     public init(
@@ -18,6 +19,7 @@ public struct PreferencesView: View {
         launchAtLoginSupported: Bool,
         onRequestScreenCapturePermission: @escaping () -> Void,
         onRefreshOverlay: @escaping () -> Void,
+        onClosePreferences: @escaping () -> Void,
         onQuit: @escaping () -> Void
     ) {
         self.settings = settings
@@ -26,6 +28,7 @@ public struct PreferencesView: View {
         self.launchAtLoginSupported = launchAtLoginSupported
         self.onRequestScreenCapturePermission = onRequestScreenCapturePermission
         self.onRefreshOverlay = onRefreshOverlay
+        self.onClosePreferences = onClosePreferences
         self.onQuit = onQuit
     }
 
@@ -37,6 +40,32 @@ public struct PreferencesView: View {
             Text("Keep this window open while you Command-drag menu bar icons between the control dots. The hidden zones are temporarily revealed while preferences stay open.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Hiding is paused while this window is open.")
+                    .font(.headline)
+                Text("After you finish dragging icons into the hidden region, close this window or click the apply button below. Only then will MyHidBar cover those menu bar icons.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.blue.opacity(0.10))
+            )
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Section layout")
+                    .font(.headline)
+                Text(sectionLayoutText)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.gray.opacity(0.08))
+            )
 
             if diagnostics.needsPlacementGuidance {
                 VStack(alignment: .leading, spacing: 8) {
@@ -121,6 +150,7 @@ public struct PreferencesView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Spacer()
+                Button("Close and Apply Hiding", action: onClosePreferences)
                 Button("Quit", action: onQuit)
             }
         }
@@ -149,5 +179,13 @@ public struct PreferencesView: View {
 
         steps.append("With this window open, Command-drag MyHidBar's dot controls all the way to the right edge of the available menu bar space, then move your other icons to the left of them.")
         return steps.joined(separator: " ")
+    }
+
+    private var sectionLayoutText: String {
+        if settings.enableRemovedSection {
+            return "With complete removal enabled, icons between the two dots are only shown while this window is open. Icons between the right-most dot and the arrow are controlled by the arrow."
+        }
+
+        return "With complete removal disabled, only one dot is shown. Icons between that dot and the arrow are controlled by the arrow."
     }
 }

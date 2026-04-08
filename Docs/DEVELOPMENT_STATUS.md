@@ -6,6 +6,9 @@
 - Goal: build a native macOS utility comparable to Vanilla for hiding menu bar icons
 - Current branch baseline: `main`
 - Latest commit at the time of this snapshot: `6f6b58a` `Implement MyHidBar with hotkeys and notch guidance`
+- Latest verified outcome after that baseline:
+  - the primary hidden-section flow has been manually verified as working on the current system
+  - verified path: drag a menu bar icon into the hidden section, close preferences, click the arrow, and confirm the icon is actually covered
 
 ## What Is Implemented
 
@@ -87,6 +90,17 @@
 - `zsh Scripts/validate.sh` passes.
 - `codesign --verify --deep --strict Build/MyHidBar.app` passes.
 - Direct executable startup under the debugger reaches the run loop instead of immediately crashing.
+- Manual GUI verification confirmed the primary hide/show path now works:
+  - arrow state toggles correctly
+  - the hidden-section overlay appears between the dot and the arrow
+  - icons placed in that section are actually covered by the overlay
+
+### Recently fixed
+
+- Menu bar control order was incorrect and placed the arrow on the wrong side.
+- The fallback overlay was too subtle when screen recording permission was unavailable.
+- The overlay window level was too low to reliably cover menu bar icons.
+- Preferences behavior and instructions were clarified so users understand hiding is paused while configuration is open.
 
 ### Validation scope today
 
@@ -95,7 +109,7 @@
 - GUI behavior still needs manual desktop-level smoke testing for:
   - first-launch flow
   - screen recording permission prompt
-  - menu bar drag-and-drop setup
+  - removed section behavior
   - real global shortcut behavior
   - notch/overflow guidance on a notched MacBook
 
@@ -141,7 +155,7 @@
 
 ### Product improvements
 
-1. Add clearer distinction between “collapsed hidden” and “completely removed” behaviors.
+1. Add clearer visual distinction between “collapsed hidden” and “completely removed” behaviors.
 2. Add keyboard shortcut conflict messaging and validation.
 3. Add first-run onboarding steps instead of only inline guidance.
 4. Add menu bar context menu actions for refresh, permissions, and opening preferences.

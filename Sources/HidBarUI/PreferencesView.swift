@@ -1,0 +1,153 @@
+import HidBarCore
+import SwiftUI
+
+public struct PreferencesView: View {
+    @ObservedObject private var settings: SettingsStore
+
+    private let diagnostics: MenuBarDiagnostics
+    private let hasScreenCapturePermission: Bool
+    private let launchAtLoginSupported: Bool
+    private let onRequestScreenCapturePermission: () -> Void
+    private let onRefreshOverlay: () -> Void
+    private let onQuit: () -> Void
+
+    public init(
+        settings: SettingsStore,
+        diagnostics: MenuBarDiagnostics,
+        hasScreenCapturePermission: Bool,
+        launchAtLoginSupported: Bool,
+        onRequestScreenCapturePermission: @escaping () -> Void,
+        onRefreshOverlay: @escaping () -> Void,
+        onQuit: @escaping () -> Void
+    ) {
+        self.settings = settings
+        self.diagnostics = diagnostics
+        self.hasScreenCapturePermission = hasScreenCapturePermission
+        self.launchAtLoginSupported = launchAtLoginSupported
+        self.onRequestScreenCapturePermission = onRequestScreenCapturePermission
+        self.onRefreshOverlay = onRefreshOverlay
+        self.onQuit = onQuit
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("MyHidBar")
+                .font(.system(size: 24, weight: .semibold))
+
+            Text("Keep this window open while you Command-drag menu bar icons between the control dots. The hidden zones are temporarily revealed while preferences stay open.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            if diagnostics.needsPlacementGuidance {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(diagnostics.hasNotchScreen ? "Notch-aware setup" : "Menu bar placement help")
+                        .font(.headline)
+                    Text(placementGuidanceText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(12)
+                .background(
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.orange.opacity(0.12))
+                )
+            }
+
+            Form {
+                Section("Keyboard Shortcut") {
+                    HStack {
+                        ShortcutRecorderField(shortcut: $settings.toggleShortcut)
+                            .frame(width: 180, height: 28)
+                        Button("Use Default") {
+                            settings.toggleShortcut = AppConfiguration.defaultToggleShortcut
+                        }
+                        Button("Disable") {
+                            settings.toggleShortcut = nil
+                        }
+                    }
+
+                    Text(shortcutHelpText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Sections") {
+                    Toggle("Enable fully hidden section", isOn: $settings.enableRemovedSection)
+                    Toggle("Auto-hide after reveal", isOn: $settings.autoHideEnabled)
+
+                    if settings.autoHideEnabled {
+                        HStack {
+                            Slider(
+                                value: $settings.autoHideDelaySeconds,
+                                in: AppConfiguration.minimumAutoHideDelay...AppConfiguration.maximumAutoHideDelay,
+                                step: 1
+                            )
+                            Text("\(Int(settings.autoHideDelaySeconds))s")
+                                .monospacedDigit()
+                                .frame(width: 40, alignment: .trailing)
+                        }
+                    }
+                }
+
+                Section("Appearance") {
+                    Toggle("Blend hidden sections with a menu bar snapshot", isOn: $settings.useScreenCaptureBackground)
+
+                    HStack {
+                        Text("Screen capture permission")
+                        Spacer()
+                        Text(hasScreenCapturePermission ? "Enabled" : "Required")
+                            .foregroundColor(hasScreenCapturePermission ? Color.secondary : Color.orange)
+                    }
+
+                    Button("Request Screen Recording Permission", action: onRequestScreenCapturePermission)
+                    Button("Refresh Hidden Regions", action: onRefreshOverlay)
+                }
+
+                Section("Startup") {
+                    Toggle("Launch at login", isOn: $settings.launchAtLogin)
+                        .disabled(!launchAtLoginSupported)
+
+                    if !launchAtLoginSupported {
+                        Text("Launch at login is available once the app is built as a bundled .app.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+
+            HStack {
+                Text("Tip: click the left dot to reopen this window and click the arrow to toggle hidden icons.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Quit", action: onQuit)
+            }
+        }
+        .padding(20)
+        .frame(width: 520)
+    }
+
+    private var shortcutHelpText: String {
+        if let shortcut = settings.toggleShortcut {
+            return "Global toggle shortcut: \(shortcut.displayString()). Click the recorder and press Delete to clear it."
+        }
+
+        return "No global toggle shortcut is active. Click the recorder to set one."
+    }
+
+    private var placementGuidanceText: String {
+        var steps: [String] = []
+
+        if diagnostics.hasNotchScreen {
+            steps.append("This Mac appears to have a display notch, so macOS may hide overflowing menu bar items before MyHidBar can place its control dots.")
+        }
+
+        if !diagnostics.canMeasurePrimaryControls || !diagnostics.canMeasureRemovedDivider {
+            steps.append("Some MyHidBar controls are not currently visible to the system. Temporarily quit or hide other menu bar apps so the dots and arrow can appear.")
+        }
+
+        steps.append("With this window open, Command-drag MyHidBar's dot controls all the way to the right edge of the available menu bar space, then move your other icons to the left of them.")
+        return steps.joined(separator: " ")
+    }
+}

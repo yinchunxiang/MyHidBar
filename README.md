@@ -34,6 +34,17 @@ MyHidBar is a native macOS menu bar utility inspired by Vanilla. It lets you cre
 - `Docs`
   Implementation plan and execution notes.
 
+## Project Docs
+
+- `Docs/IMPLEMENTATION_PLAN.md`
+  Original implementation plan and validation approach.
+- `Docs/DEVELOPMENT_STATUS.md`
+  Current development/test progress, known constraints, and recommended next iterations.
+- `Docs/MANUAL_QA_CHECKLIST.md`
+  Manual regression checklist for validating local builds.
+- `Docs/KNOWN_ISSUES.md`
+  Current environment limitations, product gaps, and follow-up items.
+
 ## Build
 
 Run:

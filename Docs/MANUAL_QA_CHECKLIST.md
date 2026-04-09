@@ -33,8 +33,8 @@ Use this checklist when validating a local build of `MyHidBar.app`, especially a
 - Keep the preferences window open.
 - Hold `Command` and drag the MyHidBar control items.
 - Confirm icons can be arranged:
-  - between the left dot and arrow for the collapsible hidden section
-  - between the two dots for the fully hidden section
+  - by default, between the single dot and arrow for the collapsible hidden section
+  - after enabling the completely hidden section, between the two dots for the completely hidden section
 - Confirm closing the preferences window re-enables hiding.
 
 ## Hidden Section Behavior
@@ -44,10 +44,11 @@ Use this checklist when validating a local build of `MyHidBar.app`, especially a
 - Click the arrow again.
 - Confirm hidden icons collapse again.
 - If auto-hide is enabled, confirm the section auto-collapses after the configured delay.
+- Capture screenshot pairs before and after clicking the arrow when behavior changes during development.
 
-## Fully Hidden Section Behavior
+## Completely Hidden Section Behavior
 
-- Enable the fully hidden section.
+- Enable the completely hidden section.
 - Place one or more icons in that section.
 - Close the preferences window.
 - Confirm those icons are not visible.
@@ -59,9 +60,16 @@ Use this checklist when validating a local build of `MyHidBar.app`, especially a
 - With blending enabled and permission not yet granted, confirm the app requests Screen Recording access.
 - Grant Screen Recording permission.
 - Relaunch the app if required by macOS.
-- Confirm hidden regions visually blend with the menu bar background.
+- Confirm the settings UI exposes the current background/diagnostic source.
 - Disable blending in preferences.
 - Confirm the overlay falls back to a visible system material instead of screenshot blending.
+
+## Native Spacing Edge Cases
+
+- Drag the divider dot to the correct side of the arrow and confirm hiding still works.
+- Drag the divider dot to the wrong side of the arrow and confirm MyHidBar remains visible instead of disappearing.
+- Relaunch the app after an invalid divider order and confirm controls remain recoverable.
+- Enable the completely hidden section and repeat the same ordering checks with two dots visible.
 
 ## Launch At Login
 

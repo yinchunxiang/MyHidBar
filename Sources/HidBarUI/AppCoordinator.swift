@@ -6,6 +6,7 @@ import HidBarCore
 public final class AppCoordinator {
     private enum OnboardingKey {
         static let hasShownInitialPreferences = "hasShownInitialPreferences"
+        static let hasRequestedInitialScreenCapturePermission = "hasRequestedInitialScreenCapturePermission"
     }
 
     private let settingsStore: SettingsStore
@@ -22,7 +23,8 @@ public final class AppCoordinator {
     private var diagnostics = MenuBarDiagnostics(
         hasNotchScreen: false,
         canMeasurePrimaryControls: true,
-        canMeasureRemovedDivider: true
+        canMeasureRemovedDivider: true,
+        backgroundSource: .nativeSpacing
     )
 
     public init(
@@ -137,7 +139,22 @@ public final class AppCoordinator {
         }
 
         showPreferences()
+        requestInitialScreenCapturePermissionIfNeeded()
         defaults.set(true, forKey: OnboardingKey.hasShownInitialPreferences)
+    }
+
+    private func requestInitialScreenCapturePermissionIfNeeded() {
+        guard settingsStore.useScreenCaptureBackground, !hasScreenCapturePermission else {
+            return
+        }
+
+        let defaults = settingsStore.defaults
+        guard !defaults.bool(forKey: OnboardingKey.hasRequestedInitialScreenCapturePermission) else {
+            return
+        }
+
+        defaults.set(true, forKey: OnboardingKey.hasRequestedInitialScreenCapturePermission)
+        requestScreenCapturePermission()
     }
 
     private func toggleHiddenSection() {
@@ -200,6 +217,9 @@ public final class AppCoordinator {
             onRequestScreenCapturePermission: { [weak self] in
                 self?.requestScreenCapturePermission()
             },
+            onOpenScreenRecordingSettings: { [weak self] in
+                self?.openScreenRecordingSettings()
+            },
             onRefreshOverlay: { [weak self] in
                 self?.refreshScreenCapturePermission()
                 self?.refreshPresentation()
@@ -243,6 +263,14 @@ public final class AppCoordinator {
                 self?.refreshPresentation()
             }
         }
+    }
+
+    private func openScreenRecordingSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") else {
+            return
+        }
+
+        NSWorkspace.shared.open(url)
     }
 
     private func refreshScreenCapturePermission() {

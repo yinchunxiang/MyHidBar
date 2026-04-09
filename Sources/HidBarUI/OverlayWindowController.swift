@@ -2,6 +2,11 @@ import AppKit
 import HidBarCore
 
 private final class OverlayContentView: NSView {
+    private enum Metrics {
+        static let inset: CGFloat = 0
+        static let cornerRadius: CGFloat = 0
+    }
+
     private let effectView = NSVisualEffectView()
     private let fallbackTintView = NSView()
     private let imageView = NSImageView()
@@ -11,19 +16,27 @@ private final class OverlayContentView: NSView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
+        layer?.masksToBounds = false
 
         effectView.material = .menu
         effectView.state = .active
         effectView.blendingMode = .behindWindow
+        effectView.wantsLayer = true
+        effectView.layer?.masksToBounds = true
+        effectView.layer?.cornerRadius = Metrics.cornerRadius
 
         fallbackTintView.wantsLayer = true
 
         imageView.imageScaling = .scaleAxesIndependently
         imageView.isHidden = true
+        imageView.alphaValue = 1
+        imageView.wantsLayer = true
+        imageView.layer?.masksToBounds = true
+        imageView.layer?.cornerRadius = Metrics.cornerRadius
 
+        addSubview(imageView)
         addSubview(effectView)
         effectView.addSubview(fallbackTintView)
-        addSubview(imageView)
     }
 
     required init?(coder: NSCoder) {
@@ -32,9 +45,10 @@ private final class OverlayContentView: NSView {
 
     override func layout() {
         super.layout()
-        effectView.frame = bounds
+        let contentRect = bounds.insetBy(dx: Metrics.inset, dy: Metrics.inset)
+        effectView.frame = contentRect
         fallbackTintView.frame = effectView.bounds
-        imageView.frame = bounds
+        imageView.frame = contentRect
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -57,9 +71,9 @@ private final class OverlayContentView: NSView {
     private var fallbackColor: NSColor {
         let bestMatch = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua])
         if bestMatch == .darkAqua {
-            return NSColor(calibratedWhite: 0.09, alpha: 0.92)
+            return NSColor(calibratedWhite: 0.16, alpha: 0.36)
         }
-        return NSColor(calibratedWhite: 0.98, alpha: 0.92)
+        return NSColor(calibratedWhite: 1.0, alpha: 0.46)
     }
 }
 
@@ -98,6 +112,14 @@ final class OverlayWindowController: NSWindowController {
 
     required init?(coder: NSCoder) {
         nil
+    }
+
+    var windowID: CGWindowID? {
+        guard let window else {
+            return nil
+        }
+
+        return CGWindowID(window.windowNumber)
     }
 
     func render(rect: CGRect, snapshot: CGImage?, visible: Bool) {

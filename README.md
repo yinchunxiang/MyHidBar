@@ -1,11 +1,11 @@
 # MyHidBar
 
-MyHidBar is a native macOS menu bar utility inspired by Vanilla. It lets you create one collapsible hidden section and one optional fully hidden section in the system menu bar, with a native SwiftUI preferences window and AppKit-based overlay rendering.
+MyHidBar is a native macOS menu bar utility inspired by Vanilla. It gives you a Vanilla-style collapsible hidden section by default, plus one optional completely hidden section in the system menu bar, with a native SwiftUI preferences window and AppKit-based overlay rendering.
 
 ## Features
 
 - Collapsible hidden menu bar section controlled by a dedicated toggle item.
-- Optional fully hidden section that is only revealed while preferences are open.
+- Optional completely hidden section that is only revealed while preferences are open.
 - Auto-hide timer after revealing hidden icons.
 - Configurable global shortcut recorder for toggling the hidden section.
 - Optional launch-at-login support through `SMAppService`.
@@ -40,6 +40,8 @@ MyHidBar is a native macOS menu bar utility inspired by Vanilla. It lets you cre
   Original implementation plan and validation approach.
 - `Docs/DEVELOPMENT_STATUS.md`
   Current development/test progress, known constraints, and recommended next iterations.
+- `Docs/CURRENT_BASELINE.md`
+  Latest practical baseline after the April 2026 Vanilla-alignment iterations, including the shift from overlay hiding to native menu bar spacing.
 - `Docs/MANUAL_QA_CHECKLIST.md`
   Manual regression checklist for validating local builds.
 - `Docs/KNOWN_ISSUES.md`
@@ -67,21 +69,21 @@ Run:
 zsh Scripts/validate.sh
 ```
 
-Current validation covers the overlay layout algorithm that drives hidden-region placement. The full app also compiles successfully through `swift build` in the local command-line-tools environment, including the Carbon-based global shortcut integration.
+Current validation covers the overlay layout algorithm that drives hidden-region placement. The full app also compiles successfully through `swift build` in the local command-line-tools environment, including the Carbon-based global shortcut integration. The primary hide/show path has also been manually verified on this machine: drag an icon into the hidden section, close preferences, and confirm the icon is actually covered when collapsed.
 
 ## Install
 
 1. Build the app bundle with `zsh Scripts/build_app.sh`.
 2. Move `Build/MyHidBar.app` into `/Applications`.
 3. Launch `MyHidBar.app`.
-4. If you want seamless menu bar blending, grant Screen Recording permission when prompted.
+4. If you want seamless menu bar blending, grant Screen Recording permission when prompted on first launch.
 5. Keep the preferences window open the first time you configure it.
 6. Hold `Command` and drag menu bar icons between the control dots:
-   - with complete removal enabled:
-     - between the two dots: fully hidden section
-     - between the right-most dot and the arrow: collapsible hidden section
-   - with complete removal disabled:
+   - by default:
      - between the single dot and the arrow: collapsible hidden section
+   - with the completely hidden section enabled:
+     - between the two dots: completely hidden section
+     - between the right-most dot and the arrow: collapsible hidden section
 7. Close preferences to re-enable hiding.
 8. Optionally record a global shortcut in the preferences window to toggle the hidden section without using the menu bar arrow.
 9. If you are on a notched MacBook and MyHidBar's controls are not visible, temporarily quit a few menu bar apps and drag the control dots to the far right edge of the available space before restoring the other apps.

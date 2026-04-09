@@ -9,7 +9,7 @@ public final class PreferencesWindowController: NSWindowController, NSWindowDele
     public init(rootView: PreferencesView) {
         let hostingController = NSHostingController(rootView: rootView)
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 500, height: 430),
+            contentRect: NSRect(x: 0, y: 0, width: 540, height: 700),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -17,6 +17,7 @@ public final class PreferencesWindowController: NSWindowController, NSWindowDele
         window.title = "\(AppConfiguration.appName) Preferences"
         window.contentViewController = hostingController
         window.isReleasedWhenClosed = false
+        window.minSize = NSSize(width: 540, height: 620)
         window.center()
 
         super.init(window: window)

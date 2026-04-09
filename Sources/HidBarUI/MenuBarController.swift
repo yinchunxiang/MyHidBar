@@ -1,13 +1,36 @@
 import AppKit
 import HidBarCore
 
+private final class DividerDecorationView: NSView {
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.labelColor.cgColor
+        layer?.cornerRadius = 2
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+}
+
 @MainActor
 public final class MenuBarController: NSObject {
+    private enum Metrics {
+        static let visibleToggleLength: CGFloat = 24
+        static let visibleDividerLength: CGFloat = 18
+        static let minimumCollapsedLength: CGFloat = 500
+        static let maximumCollapsedLength: CGFloat = 4000
+        static let collapsedPadding: CGFloat = 200
+        static let dividerDotWidth: CGFloat = 4
+        static let dividerDotHeight: CGFloat = 4
+        static let dividerTrailingInset: CGFloat = 7
+    }
+
     public var onToggleRequested: (() -> Void)?
     public var onPreferencesRequested: (() -> Void)?
     public var onDiagnosticsChanged: ((MenuBarDiagnostics) -> Void)?
 
-    private let snapshotService: any MenuBarBackgroundCapturing
     private let toggleItem = NSStatusBar.system.statusItem(withLength: 24)
     private let hiddenDividerItem = NSStatusBar.system.statusItem(withLength: 18)
     private let removedDividerItem = NSStatusBar.system.statusItem(withLength: 18)
@@ -25,7 +48,6 @@ public final class MenuBarController: NSObject {
     )
 
     public init(snapshotService: any MenuBarBackgroundCapturing) {
-        self.snapshotService = snapshotService
         removedOverlayController = OverlayWindowController(kind: .removed) { }
         hiddenOverlayController = OverlayWindowController(kind: .hidden) { }
         super.init()
@@ -51,43 +73,52 @@ public final class MenuBarController: NSObject {
     }
 
     public func refreshLayout() {
-        let diagnostics = MenuBarDiagnostics(
-            hasNotchScreen: ScreenDetection.hasNotchScreen(),
-            canMeasurePrimaryControls: StatusItemFrameReader.screenFrame(for: hiddenDividerItem) != nil
-                && StatusItemFrameReader.screenFrame(for: toggleItem) != nil,
-            canMeasureRemovedDivider: !presentation.removedSectionEnabled
-                || StatusItemFrameReader.screenFrame(for: removedDividerItem) != nil
-        )
-        onDiagnosticsChanged?(diagnostics)
-
         guard let hiddenDividerFrame = StatusItemFrameReader.screenFrame(for: hiddenDividerItem),
               let toggleFrame = StatusItemFrameReader.screenFrame(for: toggleItem) else {
+            restoreVisibleLengths()
+            publishDiagnostics(
+                canMeasurePrimaryControls: false,
+                canMeasureRemovedDivider: !presentation.removedSectionEnabled
+                    || StatusItemFrameReader.screenFrame(for: removedDividerItem) != nil
+            )
             hideOverlays()
             return
         }
 
-        let frames = MenuBarDividerFrames(
-            removedDivider: presentation.removedSectionEnabled ? StatusItemFrameReader.screenFrame(for: removedDividerItem) : nil,
-            hiddenDivider: hiddenDividerFrame,
-            toggle: toggleFrame
+        let removedDividerFrame = presentation.removedSectionEnabled
+            ? StatusItemFrameReader.screenFrame(for: removedDividerItem)
+            : nil
+
+        let orderingIsValid = isOrderingValid(
+            removedDividerFrame: removedDividerFrame,
+            hiddenDividerFrame: hiddenDividerFrame,
+            toggleFrame: toggleFrame
         )
 
-        let descriptors = OverlayLayout.makeDescriptors(
-            frames: frames,
-            removedSectionEnabled: presentation.removedSectionEnabled,
-            hiddenSectionCollapsed: presentation.hiddenSectionCollapsed,
-            configurationModeEnabled: presentation.configurationModeEnabled
-        )
+        if orderingIsValid {
+            updateStatusItemLengths()
+        } else {
+            restoreVisibleLengths()
+        }
 
-        renderOverlay(for: .removed, with: descriptors.first(where: { $0.kind == .removed }))
-        renderOverlay(for: .hidden, with: descriptors.first(where: { $0.kind == .hidden }))
+        removedOverlayController.hide()
+        hiddenOverlayController.hide()
+        publishDiagnostics(
+            canMeasurePrimaryControls: orderingIsValid,
+            canMeasureRemovedDivider: !presentation.removedSectionEnabled || (removedDividerFrame != nil && orderingIsValid)
+        )
     }
 
     private func configureStatusItems() {
-        configure(item: removedDividerItem, action: #selector(openPreferences))
-        configure(item: hiddenDividerItem, action: #selector(openPreferences))
+        configureDividerItem(removedDividerItem, action: #selector(openPreferences))
+        configureDividerItem(hiddenDividerItem, action: #selector(openPreferences))
         configure(item: toggleItem, action: #selector(toggleHiddenSection))
         updateStatusItemAppearance()
+    }
+
+    private func configureDividerItem(_ item: NSStatusItem, action: Selector) {
+        configure(item: item, action: action)
+        installDividerDecoration(on: item)
     }
 
     private func configure(item: NSStatusItem, action: Selector) {
@@ -102,10 +133,53 @@ public final class MenuBarController: NSObject {
 
     private func updateStatusItemAppearance() {
         removedDividerItem.isVisible = presentation.removedSectionEnabled
+        toggleItem.length = Metrics.visibleToggleLength
 
-        applyTitle("•", to: removedDividerItem)
-        applyTitle("•", to: hiddenDividerItem)
-        applyTitle(presentation.hiddenSectionCollapsed && !presentation.configurationModeEnabled ? "▸" : "◂", to: toggleItem)
+        updateDividerDecoration(on: removedDividerItem)
+        updateDividerDecoration(on: hiddenDividerItem)
+        applyTitle(presentation.hiddenSectionCollapsed && !presentation.configurationModeEnabled ? "◂" : "▸", to: toggleItem)
+    }
+
+    private func updateStatusItemLengths() {
+        hiddenDividerItem.length = hiddenDividerLength
+        removedDividerItem.length = removedDividerLength
+        updateDividerDecoration(on: removedDividerItem)
+        updateDividerDecoration(on: hiddenDividerItem)
+    }
+
+    private func restoreVisibleLengths() {
+        hiddenDividerItem.length = Metrics.visibleDividerLength
+        removedDividerItem.length = Metrics.visibleDividerLength
+        updateDividerDecoration(on: removedDividerItem)
+        updateDividerDecoration(on: hiddenDividerItem)
+    }
+
+    private var hiddenDividerLength: CGFloat {
+        if presentation.configurationModeEnabled || !presentation.hiddenSectionCollapsed {
+            return Metrics.visibleDividerLength
+        }
+
+        return collapsedSectionLength
+    }
+
+    private var removedDividerLength: CGFloat {
+        guard presentation.removedSectionEnabled else {
+            return Metrics.visibleDividerLength
+        }
+
+        if presentation.configurationModeEnabled {
+            return Metrics.visibleDividerLength
+        }
+
+        return collapsedSectionLength
+    }
+
+    private var collapsedSectionLength: CGFloat {
+        let baseWidth = NSScreen.main?.visibleFrame.width ?? 1728
+        return min(
+            max(baseWidth + Metrics.collapsedPadding, Metrics.minimumCollapsedLength),
+            Metrics.maximumCollapsedLength
+        )
     }
 
     private func applyTitle(_ title: String, to item: NSStatusItem) {
@@ -122,23 +196,67 @@ public final class MenuBarController: NSObject {
         )
     }
 
-    private func renderOverlay(for kind: OverlayKind, with descriptor: OverlayDescriptor?) {
-        let controller = kind == .removed ? removedOverlayController : hiddenOverlayController
-        guard let descriptor else {
-            controller.hide()
+    private func installDividerDecoration(on item: NSStatusItem) {
+        guard let button = item.button else {
             return
         }
 
-        let snapshot: CGImage?
-        if descriptor.isVisible,
-           presentation.useScreenCaptureBackground,
-           presentation.hasScreenCapturePermission {
-            snapshot = snapshotService.captureImage(for: descriptor.rect)
-        } else {
-            snapshot = nil
+        button.title = ""
+        button.attributedTitle = NSAttributedString(string: "")
+
+        let dotView = DividerDecorationView(
+            frame: CGRect(
+                x: max(button.bounds.width - Metrics.dividerTrailingInset - Metrics.dividerDotWidth, 0),
+                y: floor((button.bounds.height - Metrics.dividerDotHeight) / 2),
+                width: Metrics.dividerDotWidth,
+                height: Metrics.dividerDotHeight
+            )
+        )
+        dotView.identifier = NSUserInterfaceItemIdentifier("MyHidBarDividerDot")
+        dotView.autoresizingMask = [.minXMargin, .minYMargin, .maxYMargin]
+        button.addSubview(dotView)
+    }
+
+    private func updateDividerDecoration(on item: NSStatusItem) {
+        guard let button = item.button,
+              let dotView = button.subviews.first(where: { $0.identifier?.rawValue == "MyHidBarDividerDot" }) else {
+            return
         }
 
-        controller.render(rect: descriptor.rect, snapshot: snapshot, visible: descriptor.isVisible)
+        dotView.frame = CGRect(
+            x: max(button.bounds.width - Metrics.dividerTrailingInset - Metrics.dividerDotWidth, 0),
+            y: floor((button.bounds.height - Metrics.dividerDotHeight) / 2),
+            width: Metrics.dividerDotWidth,
+            height: Metrics.dividerDotHeight
+        )
+        dotView.layer?.backgroundColor = NSColor.labelColor.cgColor
+    }
+
+    private func publishDiagnostics(canMeasurePrimaryControls: Bool, canMeasureRemovedDivider: Bool) {
+        let diagnostics = MenuBarDiagnostics(
+            hasNotchScreen: ScreenDetection.hasNotchScreen(),
+            canMeasurePrimaryControls: canMeasurePrimaryControls,
+            canMeasureRemovedDivider: canMeasureRemovedDivider,
+            backgroundSource: .nativeSpacing
+        )
+        onDiagnosticsChanged?(diagnostics)
+    }
+
+    private func isOrderingValid(
+        removedDividerFrame: CGRect?,
+        hiddenDividerFrame: CGRect,
+        toggleFrame: CGRect
+    ) -> Bool {
+        let hiddenBeforeToggle = hiddenDividerFrame.midX < toggleFrame.midX
+        guard hiddenBeforeToggle else {
+            return false
+        }
+
+        if presentation.removedSectionEnabled, let removedDividerFrame {
+            return removedDividerFrame.midX < hiddenDividerFrame.midX
+        }
+
+        return true
     }
 
     private func hideOverlays() {

@@ -29,11 +29,12 @@
 
 ## Product Behavior
 
-### Screen capture implementation uses legacy API
+### Overlay-based hiding is no longer the preferred direction
 
-- The blending implementation currently uses `CGWindowListCreateImage`.
-- This API is deprecated on newer macOS releases.
-- A future iteration should migrate blending capture to `ScreenCaptureKit`.
+- The project originally used overlay windows plus screenshot blending to simulate hidden menu bar regions.
+- That approach made the main flow testable but repeatedly produced visual mismatches compared with Vanilla.
+- The current preferred implementation direction is native menu bar spacing inspired by Hidden Bar / Dozer.
+- Overlay-related files still exist in the codebase and should be removed or isolated once the spacing model is stable.
 
 ### Global shortcut conflict handling is not implemented
 
@@ -43,13 +44,14 @@
 ### Manual first-run setup is still required
 
 - Users still need to manually drag menu bar items while the preferences window is open.
-- There is no guided, multi-step onboarding flow yet beyond inline setup instructions.
+- There is no guided, multi-step onboarding flow yet beyond the first-launch preferences window and permission prompt.
 
-### Removed-section semantics may still need refinement
+### Native-spacing behavior still has edge cases
 
-- The current model supports a collapsible hidden section and an optional fully hidden section.
-- Further UX refinement may be needed to fully match or intentionally diverge from Vanilla’s “completely removed” behavior.
-- Users can still confuse the two sections during setup unless the dot/arrow layout is explained clearly.
+- The latest implementation no longer depends on overlay rendering for the primary path.
+- Divider ordering and drag placement still need repeated manual verification.
+- If users drag dividers into an invalid order, MyHidBar should now stay visible, but this path still needs more testing.
+- The optional completely hidden section still needs more validation under the spacing-based model.
 
 ## Testing
 

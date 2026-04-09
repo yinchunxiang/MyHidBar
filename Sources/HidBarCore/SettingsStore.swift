@@ -44,7 +44,7 @@ public final class SettingsStore: ObservableObject {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         launchAtLogin = defaults.object(forKey: Key.launchAtLogin.rawValue) as? Bool ?? false
-        enableRemovedSection = defaults.object(forKey: Key.enableRemovedSection.rawValue) as? Bool ?? true
+        enableRemovedSection = defaults.object(forKey: Key.enableRemovedSection.rawValue) as? Bool ?? false
         autoHideEnabled = defaults.object(forKey: Key.autoHideEnabled.rawValue) as? Bool ?? true
 
         let storedDelay = defaults.object(forKey: Key.autoHideDelaySeconds.rawValue) as? Double
